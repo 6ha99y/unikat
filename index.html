@@ -35,14 +35,15 @@ window.SUPABASE_KEY = window.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC
     sk: ["Svišť","Kamzík","Rys","Vlk","Medveď","Sokol","Bocian","Jeleň","Vydra","Jazvec","Sova","Líška","Orol","Bobor","Krt","Ježko"],
     cz: ["Krtek","Jezevec","Rys","Vlk","Čáp","Sokol","Bobr","Jelen","Sýček","Výr","Liška","Ježek","Medvěd","Kapr","Veverka","Zajíc"],
     pl: ["Żubr","Bóbr","Wilk","Ryś","Bocian","Sokół","Łoś","Jeż","Lis","Orzeł","Sowa","Dzik","Kozica","Świstak","Wiewiórka","Zając"],
-    hu: ["Harcsa","Túzok","Szarvas","Róka","Farkas","Sas","Gólya","Borz","Vidra","Sün","Bagoly","Hiúz","Mókus","Ponty","Nyúl","Fecske"]
+    hu: ["Harcsa","Túzok","Szarvas","Róka","Farkas","Sas","Gólya","Borz","Vidra","Sün","Bagoly","Hiúz","Mókus","Ponty","Nyúl","Fecske"],
+    gl: ["Wolf","Fox","Owl","Lynx","Bear","Eagle","Otter","Badger","Falcon","Stork","Beaver","Hedgehog","Raven","Deer","Marmot","Bison"]
   };
   const any = arr => arr[Math.floor(Math.random() * arr.length)];
   const genNick = cc => any(NICKS[cc] || NICKS.sk) + (100 + Math.floor(Math.random() * 900));
   const guessCc = () => { try { const v = JSON.parse(localStorage.getItem("unikat-cc")); if (NICKS[v]) return v; } catch (e) {}
     let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
     const z = { "Europe/Bratislava": "sk", "Europe/Prague": "cz", "Europe/Warsaw": "pl", "Europe/Budapest": "hu" }[tz]; if (z) return z;
-    const l = (navigator.language || "").slice(0, 2); return l === "cs" ? "cz" : NICKS[l] ? l : "sk"; };
+    const l = (navigator.language || "").slice(0, 2); return l === "cs" ? "cz" : ["sk", "pl", "hu"].includes(l) ? l : "gl"; };
   const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let nick = "", auto = true, nickCc = "";
   try { nick = cleanNick(localStorage.getItem("unikat-nick")); auto = localStorage.getItem("unikat-nick-auto") !== "0"; nickCc = localStorage.getItem("unikat-nick-cc") || ""; } catch (e) {}
@@ -1795,21 +1796,21 @@ function renderNick(){const box=$("lbK");if(!box||!window.UNIKAT_NICK)return;con
   const b=document.createElement("button");b.type="button";b.className="go";b.textContent=X[1];const ok=document.createElement("span");ok.className="ok";
   const go=()=>{const n=UNIKAT_SET_NICK(inp.value);inp.value=n;ok.textContent=X[2];if(S.daily.res.length)save();setTimeout(()=>{ok.textContent=""},2500)};
   b.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}};box.append(lb,inp,b,ok)}
-const CCS=["sk","cz","pl","hu"],CCF={sk:"🇸🇰",cz:"🇨🇿",pl:"🇵🇱",hu:"🇭🇺"};
-let MYCC=(()=>{const v=ls.get("unikat-cc");return CCS.includes(v)?v:CCS.includes(lang)?lang:"sk"})(),LBF="all",WK=null;if(!CCS.includes(ls.get("unikat-cc"))){ls.set("unikat-cc",MYCC);try{window.UNIKAT_REGION_NICK&&UNIKAT_REGION_NICK(MYCC)}catch(e){}}
+const CCS=["sk","cz","pl","hu"],CCP=["sk","cz","pl","hu","gl"],CCF={sk:"🇸🇰",cz:"🇨🇿",pl:"🇵🇱",hu:"🇭🇺",gl:"🌍"};
+let MYCC=(()=>{const v=ls.get("unikat-cc");if(CCP.includes(v))return v;let tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch(e){}const z={"Europe/Bratislava":"sk","Europe/Prague":"cz","Europe/Warsaw":"pl","Europe/Budapest":"hu"}[tz];if(z)return z;const nl=(navigator.language||"").slice(0,2).toLowerCase();return {sk:"sk",cs:"cz",pl:"pl",hu:"hu"}[nl]||"gl"})(),LBF="all",WK=null;if(!CCP.includes(ls.get("unikat-cc"))){ls.set("unikat-cc",MYCC);try{window.UNIKAT_REGION_NICK&&UNIKAT_REGION_NICK(MYCC)}catch(e){}}
 const LBX={sk:{bat:"⚔️ Bitka V4 · tento týždeň",all:"Všetci",my:"Hráš za:",none:"Tento týždeň ešte nikto neletel.",pl:"letov"},
  cz:{bat:"⚔️ Bitva V4 · tento týden",all:"Všichni",my:"Hraješ za:",none:"Tento týden ještě nikdo neletěl.",pl:"letů"},
  pl:{bat:"⚔️ Bitwa V4 · ten tydzień",all:"Wszyscy",my:"Grasz dla:",none:"W tym tygodniu nikt jeszcze nie leciał.",pl:"lotów"},
  hu:{bat:"⚔️ V4-csata · ezen a héten",all:"Mindenki",my:"Csapatod:",none:"Ezen a héten még senki sem repült.",pl:"repülés"},en:{bat:"⚔️ V4 battle · this week",all:"All",my:"You play for:",none:"Nobody has flown this week yet.",pl:"flights"}};
 function renderBattle(){const X=LBX[lang]||LBX.sk,box=$("lbV"),L=tx().lang;if(!box)return;
   const w=JSON.parse(JSON.stringify(WK||{sk:{m:0,n:0},cz:{m:0,n:0},pl:{m:0,n:0},hu:{m:0,n:0}}));
-  if(S.daily.res.length&&!(WK&&WK._me)){w[MYCC].m+=meters(S.daily.res);w[MYCC].n++}
+  if(S.daily.res.length&&!(WK&&WK._me)&&w[MYCC]){w[MYCC].m+=meters(S.daily.res);w[MYCC].n++}
   const mx=Math.max(1,...CCS.map(c=>w[c].m)),tot=CCS.reduce((a,c)=>a+w[c].m,0),lead=tot?CCS.slice().sort((a,b)=>w[b].m-w[a].m)[0]:null;
   box.innerHTML=`<h4>${esc(X.bat)}</h4>`+(tot?CCS.map(c=>`<div class="bt${c===lead?" ld":""}"><span class="ff">${CCF[c]}</span><span class="br"><i class="c-${c}" style="width:${Math.round(w[c].m/mx*100)}%"></i></span><b>${c===lead?"👑 ":""}${w[c].m.toLocaleString(L)} m</b><span class="sub">✈ ${w[c].n}</span></div>`).join(""):`<p class="sub">${esc(X.none)}</p>`)}
 async function renderLb(){const t=tx(),L=t.lang,X=LBX[lang]||LBX.sk;$("lbT").textContent="🏆 "+t.lbT;$("lbN").textContent=t.lbN;renderNick();const ol=$("lbL");
   renderBattle();
-  $("lbF").innerHTML=["all",...CCS].map(c=>`<button type="button" role="tab" data-f="${c}" aria-selected="${LBF===c}">${c==="all"?esc(X.all):CCF[c]}</button>`).join("");
-  $("lbC").innerHTML=`<span class="sub">${esc(X.my)}</span>`+CCS.map(c=>`<button type="button" data-cc="${c}" aria-pressed="${MYCC===c}">${CCF[c]}</button>`).join("");
+  $("lbF").innerHTML=["all",...CCP].map(c=>`<button type="button" role="tab" data-f="${c}" aria-selected="${LBF===c}">${c==="all"?esc(X.all):CCF[c]}</button>`).join("");
+  $("lbC").innerHTML=`<span class="sub">${esc(X.my)}</span>`+CCP.map(c=>`<button type="button" data-cc="${c}" aria-pressed="${MYCC===c}">${CCF[c]}</button>`).join("");
   const me={id:UID||"me",m:meters(S.daily.res),n:S.daily.res.length,me:1,cc:MYCC};const every=LB.filter(x=>x.id!==UID).concat(S.daily.res.length?[me]:[]).sort((a,b)=>b.m-a.m||b.n-a.n);
   {const mi=every.findIndex(x=>x.me);window.LBTIER=mi<0?-1:mi===0||(mi+1)/every.length<=.1?2:(mi+1)/every.length<=.5?1:0}
   const all=LBF==="all"?every:every.filter(x=>x.cc===LBF);
@@ -1821,7 +1822,7 @@ async function renderLb(){const t=tx(),L=t.lang,X=LBX[lang]||LBX.sk;$("lbT").tex
     nm.textContent=(LBF==="all"&&r.cc?CCF[r.cc]+" ":"")+(r.me?t.lbY:((names[r.id]&&names[r.id].name)||t.lbA));const pr=document.createElement("span");pr.className="sub";pr.textContent=r.n<DAILY.length?r.n+"/"+DAILY.length:"";const m=document.createElement("b");m.className="lm";m.textContent=r.m.toLocaleString(L)+" m";li.append(rk,nm,pr,m);ol.appendChild(li)})}
 $("lbF").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;LBF=b.dataset.f;renderLb()});
 $("lbC").addEventListener("click",e=>{const b=e.target.closest("button[data-cc]");if(!b)return;const old=MYCC;MYCC=b.dataset.cc;ls.set("unikat-cc",MYCC);try{if(window.UNIKAT_REGION_NICK){UNIKAT_REGION_NICK(MYCC);const k=$("lbK");if(k)k.dataset.l=""}}catch(e){}
-  if(WK&&WK._me&&old!==MYCC&&S.daily.res.length){const m=meters(S.daily.res);WK[old].m-=m;WK[old].n--;WK[MYCC].m+=m;WK[MYCC].n++}
+  if(WK&&WK._me&&old!==MYCC&&S.daily.res.length){const m=meters(S.daily.res);if(WK[old]){WK[old].m-=m;WK[old].n--}if(WK[MYCC]){WK[MYCC].m+=m;WK[MYCC].n++}}
   if(S.daily.res.length)save();renderLb()});
 function answer(it){
   if(CHK){CHK=0;$("go").disabled=false}
@@ -1965,7 +1966,7 @@ try{const st0=ls.get("unikat-st");if(!ls.get("unikat-tut")&&!(st0&&Array.isArray
     let mine=null,n=0;
     snap.docs.forEach(doc=>{
       const v=doc.data()||{};if(doc.id===UID){mine=v;return}
-      if(!Array.isArray(v.a))return;n++;if(Array.isArray(v.p)&&typeof doc.id==="string"&&doc.id.length<200)LB.push({id:doc.id,m:v.p.slice(0,DAILY.length).reduce((a,b,k)=>a+(Number.isFinite(+b)?Math.max(0,Math.min(k===BOSS?200:100,+b)):0),0)*10,n:Math.min(DAILY.length,v.a.length),cc:CCS.includes(v.cc)?v.cc:null});
+      if(!Array.isArray(v.a))return;n++;if(Array.isArray(v.p)&&typeof doc.id==="string"&&doc.id.length<200)LB.push({id:doc.id,m:v.p.slice(0,DAILY.length).reduce((a,b,k)=>a+(Number.isFinite(+b)?Math.max(0,Math.min(k===BOSS?200:100,+b)):0),0)*10,n:Math.min(DAILY.length,v.a.length),cc:CCP.includes(v.cc)?v.cc:null});
       v.a.slice(0,DAILY.length).forEach((id,k)=>{if(typeof id==="string"&&id&&id.length<80){counts[k].n++;counts[k].c[id]=(counts[k].c[id]||0)+1}});
     });
     DB=db;players=n;USER=u;renderLb();
