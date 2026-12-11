@@ -19,6 +19,7 @@
 .nick input{flex:1 1 140px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px}
 .nick button{min-height:40px;padding:0 14px}
 .nick .ok{font-size:13px;color:var(--mut)}
+#mus[aria-pressed=false]{opacity:.4}
 </style>
 <script>
 /* Unikat on its own website: a small stand-in for the old Claude page capabilities,
@@ -158,7 +159,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <header class="wrap top">
   <div class="logo"><canvas id="lg" aria-hidden="true"></canvas><span class="disp">Unikat</span></div>
   <div class="hr"><nav class="nav" aria-label="Menu"><button class="wrbtn on" id="hmO" type="button"><i aria-hidden="true">🪶</i><span>Hra</span></button><button class="wrbtn" id="lbO" type="button" aria-haspopup="dialog"><i aria-hidden="true">🏆</i><span>Rebríček</span></button><button class="wrbtn" id="stO" type="button" aria-haspopup="dialog"><i aria-hidden="true">📊</i><span>Štatistiky</span></button><button class="wrbtn" id="wrO" type="button" aria-haspopup="dialog"><i aria-hidden="true">🎩</i><span>Šatník</span></button><button class="wrbtn" id="hwO" type="button" aria-haspopup="dialog"><i aria-hidden="true">❓</i><span>Ako hrať</span></button></nav>
-  <div class="lang" role="group" aria-label="Jazyk"><button data-l="sk">SK</button><button data-l="cz">CZ</button><button data-l="pl">PL</button><button data-l="hu">HU</button><button data-l="en">EN</button><button id="snd" type="button" aria-label="Zvuk">🔊</button></div></div>
+  <div class="lang" role="group" aria-label="Jazyk"><button data-l="sk">SK</button><button data-l="cz">CZ</button><button data-l="pl">PL</button><button data-l="hu">HU</button><button data-l="en">EN</button><button id="snd" type="button" aria-label="Zvuk">🔊</button><button id="mus" type="button" aria-label="Hudba" aria-pressed="true">🎵</button></div></div>
 </header>
 
 <style>
@@ -1927,6 +1928,50 @@ const SND=(()=>{let ac=null,on=ls.get("unikat-snd")!==false;
   const ui=()=>{const b=$("snd");if(b){b.textContent=on?"🔊":"🔇";b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",({sk:"Zvuk",cz:"Zvuk",pl:"Dźwięk",hu:"Hang",en:"Sound"})[lang]||"Zvuk")}};
   return{play,ui,toggle(){on=!on;ls.set("unikat-snd",on);ui();if(on)play(1)}}})();
 $("snd").onclick=()=>SND.toggle();SND.ui();
+/* Background music: four original chiptune tunes in V4 folk styles (written for Unikat). */
+const MUS=(()=>{
+  const N=s=>{const m=/^([A-G])(#|b)?(\d)$/.exec(s);return 12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==="#"?1:m[2]==="b"?-1:0)};
+  const P=str=>str.trim().split(/\s+/).map(t=>{const[n,d]=t.split(":");return[n==="r"?null:N(n),+d]});
+  const T=[
+   {id:"sk",name:"🇸🇰 Tatranská",bpm:112,bar:4,ch:"D E D A D B E D A E D A B D A D",chm:"M M M M M m M M M M M M m M M M",
+    mel:P(`D5:1 F#5:1 A5:2 G#5:1 A5:1 B5:1 A5:1 F#5:1 E5:1 D5:1 E5:1 F#5:2 A4:2 D5:1 F#5:1 A5:2 B5:1 C#6:1 D6:1 B5:1 A5:1 G#5:1 F#5:1 E5:1 D5:2 r:2
+     A5:1 A5:1 B5:1 A5:1 G#5:1 F#5:1 E5:2 F#5:1 G#5:1 A5:1 F#5:1 E5:2 C#5:2 D5:1 E5:1 F#5:1 G#5:1 A5:1 B5:1 A5:1 F#5:1 E5:1 F#5:1 E5:1 C#5:1 D5:2 r:2`)},
+   {id:"cz",name:"🇨🇿 Polka",bpm:126,bar:4,ch:"F F C C C C C F F F C F C F C F",chm:"M M M M M M M M M M M M M M M M",
+    mel:P(`C5:1 F5:1 A5:1 F5:1 C5:1 F5:1 A5:2 G5:1 A5:1 Bb5:1 G5:1 E5:1 G5:1 C6:2 Bb5:1 A5:1 G5:1 F5:1 E5:1 F5:1 G5:1 A5:1 G5:1 E5:1 C5:1 E5:1 F5:2 r:2
+     A5:1 A5:1 A5:1 Bb5:1 C6:2 A5:2 Bb5:1 Bb5:1 Bb5:1 G5:1 A5:2 F5:2 G5:1 A5:1 Bb5:1 G5:1 A5:1 Bb5:1 C6:1 A5:1 G5:1 F5:1 E5:1 G5:1 F5:2 r:2`)},
+   {id:"pl",name:"🇵🇱 Mazurek",bpm:132,bar:6,ch:"A E A E A A E A C G A C D C E A",chm:"m M m M m m M m M M m M m M M m",
+    mel:P(`E5:2 A5:1 B5:1 C6:2 B5:1 A5:1 G#5:2 A5:2 E5:2 A5:1 B5:1 C6:2 D6:1 C6:1 B5:4 C6:2 D6:1 C6:1 B5:2 A5:1 B5:1 C6:2 A5:2 G#5:1 A5:1 B5:2 E5:2 A5:4 r:2
+     G5:2 C6:1 D6:1 E6:2 D6:1 C6:1 B5:2 G5:2 A5:2 C6:1 B5:1 A5:2 G5:1 F5:1 E5:4 F5:2 A5:1 G5:1 F5:2 E5:1 F5:1 G5:2 E5:2 D5:1 E5:1 F5:2 G#5:2 A5:4 r:2`)},
+   {id:"hu",name:"🇭🇺 Csárdás",bpm:138,bar:4,ch:"D D A A D A A D D A A D A G A D",chm:"m m M M m M M m m M M m M m M m",
+    mel:P(`D5:1 E5:1 F5:1 G#5:1 A5:2 A5:2 Bb5:1 A5:1 G#5:1 F5:1 E5:2 A4:2 D5:1 F5:1 A5:1 D6:1 C#6:1 Bb5:1 A5:2 G#5:1 F5:1 E5:1 C#5:1 D5:2 r:2
+     A5:1 D6:1 C#6:1 D6:1 Bb5:1 A5:1 G#5:2 A5:1 Bb5:1 A5:1 G#5:1 F5:1 E5:1 D5:2 E5:1 F5:1 G#5:1 A5:1 Bb5:1 C#6:1 D6:2 C#6:1 A5:1 G#5:1 E5:1 D5:2 r:2`)}];
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function voice(a,out,type,f,t,d,v,att){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(att||.008));g.gain.setTargetAtTime(v*.6,t+.03,.08);g.gain.setTargetAtTime(0,t+Math.max(.02,d-.03),.025);
+    o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.2)}
+  function hat(a,out,t,v){const n=Math.floor(a.sampleRate*.04),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);
+    const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type="highpass";f.frequency.value=6000;g.gain.value=v;s.connect(f);f.connect(g);g.connect(out);s.start(t)}
+  const ROOT={C:48,D:50,E:52,F:53,G:55,A:57,B:59,Bb:58};
+  /* schedule one full pass (A+B) of tune k starting at t0; returns its length in seconds */
+  function pass(a,out,k,t0){const tu=T[k],st=60/tu.bpm/2,ch=tu.ch.split(" "),chm=tu.chm.split(" ");let t=t0;
+    tu.mel.forEach(([m,d])=>{if(m!=null)voice(a,out,"square",hz(m),t,d*st*.92,.11);t+=d*st});
+    const bars=ch.length;for(let b=0;b<bars;b++){const r=ROOT[ch[b]],tb=t0+b*tu.bar*st,third=chm[b]==="m"?3:4;
+      if(tu.bar===6){voice(a,out,"triangle",hz(r-12),tb,st*1.8,.32);[2,4].forEach((s,i)=>{[0,third,7].forEach(iv=>voice(a,out,"triangle",hz(r+iv),tb+s*st,st*.9,i===0?.07:.05))})}
+      else{voice(a,out,"triangle",hz(r-12),tb,st*1.6,.32);voice(a,out,"triangle",hz(r-5),tb+2*st,st*1.6,.26);[1,3].forEach(s=>[0,third,7].forEach(iv=>voice(a,out,"triangle",hz(r+iv),tb+s*st,st*.7,.045)))}
+      for(let s=1;s<tu.bar;s+=2)hat(a,out,tb+s*st,.05)}
+    return t-t0}
+  let ac=null,master=null,on=true,timer=null,next=0,k=0,rep=0,started=false;
+  try{on=JSON.parse(localStorage.getItem("unikat-mus")??"true")!==false}catch(e){}
+  const first=()=>{try{const cc=(typeof MYCC!=="undefined")?MYCC:"";const i=T.findIndex(x=>x.id===cc);return i>=0?i:Math.floor(Math.random()*T.length)}catch(e){return 0}};
+  function tick(){if(!ac)return;while(next<ac.currentTime+1.2){const len=pass(ac,master,k,Math.max(next,ac.currentTime+.05));next=Math.max(next,ac.currentTime+.05)+len;if(++rep>=2){rep=0;k=(k+1)%T.length}}}
+  function start(){if(!on)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.16;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;master.connect(lp);lp.connect(ac.destination);k=first()}
+    if(ac.state==="suspended")ac.resume();if(!timer){next=ac.currentTime+.1;tick();timer=setInterval(tick,250)}started=true}catch(e){}}
+  function stop(){if(timer){clearInterval(timer);timer=null}if(ac){master.gain.setTargetAtTime(0,ac.currentTime,.05);const old=ac;ac=null;setTimeout(()=>{try{old.close()}catch(e){}},400)}}
+  const ui=()=>{const b=document.getElementById("mus");if(!b)return;b.setAttribute("aria-pressed",on);const L=({sk:"Hudba",cz:"Hudba",pl:"Muzyka",hu:"Zene",en:"Music"})[typeof lang!=="undefined"?lang:"sk"]||"Hudba";b.setAttribute("aria-label",L);b.title=L+(on?" ✓":"")};
+  const kick=()=>{if(on&&!started)start()};["pointerdown","keydown","touchend"].forEach(e=>window.addEventListener(e,kick,{passive:true}));
+  document.addEventListener("visibilitychange",()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
+  return{T,pass,ui,toggle(){on=!on;try{localStorage.setItem("unikat-mus",JSON.stringify(on))}catch(e){}if(on)start();else{stop();started=false}ui()},isOn:()=>on,playing:()=>!!timer}})();
+$("mus").onclick=()=>MUS.toggle();MUS.ui();
 const TUT={
  sk:{ti:"Vitaj v hre Unikat!",h:["Napíš niečo, čo sedí","Čím vzácnejšie, tým vyššie","7 otázok denne"],p:["Každá otázka sa pýta na niečo zo Slovenska, Česka, Poľska alebo Maďarska. Napíš akúkoľvek odpoveď, ktorá sedí – v ktoromkoľvek jazyku.","Tvoja odpoveď sa porovná s odpoveďami ostatných hráčov. Čím menej ľudí na ňu príde, tým vyššie vyletí biela vrana.","Každý deň dostanú všetci rovnakých 7 otázok, na každú 30 sekúnd. Stúpaj cez zóny, drž sériu a odomykaj vrane oblečenie. V tréningu môžeš hrať kedykoľvek."],ex:"Ovocie alebo zelenina pestovaná v krajine V4",ph:"Tvoja odpoveď…",ans:["jablko","marhuľa","egreš","kaleráb"],nx:"Ďalej",bk:"Späť",go:"🪶 Poďme letieť",sk:"Preskočiť",eg:"Napríklad:"},
  cz:{ti:"Vítej ve hře Unikat!",h:["Napiš něco, co sedí","Čím vzácnější, tím výš","7 otázek denně"],p:["Každá otázka se ptá na něco ze Slovenska, Česka, Polska nebo Maďarska. Napiš jakoukoli odpověď, která sedí – v jakémkoli jazyce.","Tvoje odpověď se porovná s odpověďmi ostatních hráčů. Čím méně lidí na ni přijde, tím výš vyletí bílá vrána.","Každý den dostanou všichni stejných 7 otázek, na každou 30 sekund. Stoupej zónami, drž sérii a odemykej vráně oblečení. V tréninku můžeš hrát kdykoli."],ex:"Ovoce nebo zelenina pěstovaná v zemi V4",ph:"Tvoje odpověď…",ans:["jablko","meruňka","angrešt","kedluben"],nx:"Dál",bk:"Zpět",go:"🪶 Jdeme letět",sk:"Přeskočit",eg:"Například:"},
