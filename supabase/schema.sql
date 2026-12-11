@@ -49,3 +49,31 @@ grant insert, update on public.plays to authenticated;
 grant select, insert, update, delete on public.user_data to authenticated;
 grant insert on public.suggestions to authenticated;
 grant usage, select on sequence public.suggestions_id_seq to authenticated;
+
+-- Player feedback (💬 button), read in the weekly review. Players can only insert; nobody can read it through the API.
+create table if not exists public.feedback (
+  id bigserial primary key,
+  uid uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  msg text not null check (char_length(msg) between 3 and 1000),
+  lang text check (char_length(lang) <= 2),
+  cc text check (char_length(cc) <= 2),
+  nm text check (char_length(nm) <= 20),
+  ts timestamptz not null default now()
+);
+alter table public.feedback enable row level security;
+drop policy if exists feedback_insert on public.feedback;
+create policy feedback_insert on public.feedback for insert to authenticated with check (uid = auth.uid());
+revoke all on public.feedback from anon, authenticated;
+grant insert (msg, lang, cc, nm) on public.feedback to authenticated;
+grant usage on sequence public.feedback_id_seq to authenticated;
+-- at most 10 messages per player per day
+create or replace function public.feedback_limit() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.feedback where uid = new.uid and ts > now() - interval '1 day') >= 10 then
+    raise exception 'feedback limit';
+  end if;
+  return new;
+end $$;
+drop trigger if exists feedback_limit on public.feedback;
+create trigger feedback_limit before insert on public.feedback for each row execute function public.feedback_limit();
+revoke all on function public.feedback_limit() from public, anon, authenticated;
