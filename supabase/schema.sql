@@ -6,7 +6,7 @@ create table if not exists public.plays (
   day text not null check (char_length(day) <= 20),
   a jsonb not null default '[]', t jsonb not null default '[]', p jsonb not null default '[]',
   s jsonb not null default '[]', x jsonb not null default '[]',
-  cc text not null check (cc in ('sk','cz','pl','hu')),
+  cc text not null check (cc in ('sk','cz','pl','hu','gl')),
   nm text check (nm is null or char_length(nm) <= 20),
   updated_at timestamptz not null default now(),
   check (jsonb_typeof(a)='array' and jsonb_array_length(a) <= 8 and jsonb_typeof(t)='array' and jsonb_array_length(t) <= 8
