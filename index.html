@@ -1985,11 +1985,11 @@ const MUS=(()=>{
   return{T,pass,ui,toggle(){on=!on;try{localStorage.setItem("unikat-mus",JSON.stringify(on))}catch(e){}if(on)start();else{stop();started=false}ui()},isOn:()=>on,playing:()=>!!timer}})();
 $("mus").onclick=()=>MUS.toggle();MUS.ui();
 /* Feedback form: messages are stored for the weekly review. */
-(()=>{const FB={sk:["Spätná väzba","Máš nápad, našiel si chybu alebo nesúhlasíš s odpoveďou? Napíš nám – každý týždeň to prechádzame.","Odoslať","Zavrieť","Ďakujeme! Odoslané ✓","Nepodarilo sa odoslať, skús znova.","Napíš aspoň pár slov."],
- cz:["Zpětná vazba","Máš nápad, našel jsi chybu nebo nesouhlasíš s odpovědí? Napiš nám – každý týden to procházíme.","Odeslat","Zavřít","Děkujeme! Odesláno ✓","Nepodařilo se odeslat, zkus to znovu.","Napiš aspoň pár slov."],
- pl:["Opinie","Masz pomysł, znalazłeś błąd albo nie zgadzasz się z odpowiedzią? Napisz do nas – przeglądamy to co tydzień.","Wyślij","Zamknij","Dziękujemy! Wysłano ✓","Nie udało się wysłać, spróbuj ponownie.","Napisz choć kilka słów."],
- hu:["Visszajelzés","Van ötleted, hibát találtál, vagy nem értesz egyet egy válasszal? Írj nekünk – hetente átnézzük.","Küldés","Bezárás","Köszönjük! Elküldve ✓","Nem sikerült elküldeni, próbáld újra.","Írj legalább pár szót."],
- en:["Feedback","Got an idea, found a bug or disagree with an answer? Tell us – we read it every week.","Send","Close","Thanks! Sent ✓","Couldn't send it, please try again.","Write at least a few words."]};
+(()=>{const FB={sk:["Spätná väzba","Máš nápad, našiel si chybu alebo nesúhlasíš s odpoveďou? Napíš nám.","Odoslať","Zavrieť","Ďakujeme! Odoslané ✓","Nepodarilo sa odoslať, skús znova.","Napíš aspoň pár slov."],
+ cz:["Zpětná vazba","Máš nápad, našel jsi chybu nebo nesouhlasíš s odpovědí? Napiš nám.","Odeslat","Zavřít","Děkujeme! Odesláno ✓","Nepodařilo se odeslat, zkus to znovu.","Napiš aspoň pár slov."],
+ pl:["Opinie","Masz pomysł, znalazłeś błąd albo nie zgadzasz się z odpowiedzią? Napisz do nas.","Wyślij","Zamknij","Dziękujemy! Wysłano ✓","Nie udało się wysłać, spróbuj ponownie.","Napisz choć kilka słów."],
+ hu:["Visszajelzés","Van ötleted, hibát találtál, vagy nem értesz egyet egy válasszal? Írj nekünk.","Küldés","Bezárás","Köszönjük! Elküldve ✓","Nem sikerült elküldeni, próbáld újra.","Írj legalább pár szót."],
+ en:["Feedback","Got an idea, found a bug or disagree with an answer? Tell us.","Send","Close","Thanks! Sent ✓","Couldn't send it, please try again.","Write at least a few words."]};
  const m=$("fbm"),x=$("fbX"),k=$("fbK"),n=$("fbN"),s=$("fbS"),o=$("fbO");let busy=false;
  const L=()=>FB[typeof lang!=="undefined"?lang:"sk"]||FB.en;
  const cnt=()=>{n.textContent=x.value.length+"/1000"};
