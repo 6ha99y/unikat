@@ -20,6 +20,9 @@
 .nick button{min-height:40px;padding:0 14px}
 .nick .ok{font-size:13px;color:var(--mut)}
 #mus[aria-pressed=false]{opacity:.4}
+.fbx{align-items:stretch;width:min(440px,94vw)}.fbx h3{margin:0;font-family:"Pixelify Sans",Manrope,sans-serif;font-size:20px}.fbx .sub{margin:0}
+.fbx textarea{min-height:130px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;resize:vertical}
+.fbr{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut);min-height:1.3em}.fbx .row button{min-height:40px;padding:0 14px}
 </style>
 <script>
 /* Unikat on its own website: a small stand-in for the old Claude page capabilities,
@@ -116,6 +119,14 @@ window.SUPABASE_KEY = window.SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVC
     return true;
   };
 
+  /* Player feedback goes to the "feedback" table (insert-only) for the weekly review. */
+  window.UNIKAT_FEEDBACK = async (msg, lang, cc) => {
+    if (!sb) return false;
+    try { await ready; const nm = window.UNIKAT_NICK ? UNIKAT_NICK() : "";
+      const { error } = await sb.from("feedback").insert({ msg: String(msg).slice(0, 1000), lang: String(lang || "").slice(0, 2), cc: String(cc || "").slice(0, 2), nm: String(nm).slice(0, 20) });
+      return !error; } catch (e) { return false; }
+  };
+
   window.claude = { use: async (name) => {
     if (name === "downloads") return downloads;
     if (name === "db") return (await ready) ? db : null;
@@ -159,7 +170,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <header class="wrap top">
   <div class="logo"><canvas id="lg" aria-hidden="true"></canvas><span class="disp">Unikat</span></div>
   <div class="hr"><nav class="nav" aria-label="Menu"><button class="wrbtn on" id="hmO" type="button"><i aria-hidden="true">🪶</i><span>Hra</span></button><button class="wrbtn" id="lbO" type="button" aria-haspopup="dialog"><i aria-hidden="true">🏆</i><span>Rebríček</span></button><button class="wrbtn" id="stO" type="button" aria-haspopup="dialog"><i aria-hidden="true">📊</i><span>Štatistiky</span></button><button class="wrbtn" id="wrO" type="button" aria-haspopup="dialog"><i aria-hidden="true">🎩</i><span>Šatník</span></button><button class="wrbtn" id="hwO" type="button" aria-haspopup="dialog"><i aria-hidden="true">❓</i><span>Ako hrať</span></button></nav>
-  <div class="lang" role="group" aria-label="Jazyk"><button data-l="sk">SK</button><button data-l="cz">CZ</button><button data-l="pl">PL</button><button data-l="hu">HU</button><button data-l="en">EN</button><button id="snd" type="button" aria-label="Zvuk">🔊</button><button id="mus" type="button" aria-label="Hudba" aria-pressed="true">🎵</button></div></div>
+  <div class="lang" role="group" aria-label="Jazyk"><button data-l="sk">SK</button><button data-l="cz">CZ</button><button data-l="pl">PL</button><button data-l="hu">HU</button><button data-l="en">EN</button><button id="snd" type="button" aria-label="Zvuk">🔊</button><button id="mus" type="button" aria-label="Hudba" aria-pressed="true">🎵</button><button id="fbO" type="button" aria-label="Spätná väzba" aria-haspopup="dialog">💬</button></div></div>
 </header>
 
 <style>
@@ -1157,6 +1168,7 @@ summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:p
 </main>
 <div class="tut" id="tut" hidden role="dialog" aria-modal="true"><div class="tutc card"><canvas id="tutC" aria-hidden="true"></canvas><div id="tutB"></div></div></div>
 <div class="modal" id="md" hidden><div class="mbox"><img id="mdI" alt=""><p class="sub" id="mdH"></p><div class="row" id="mdR"></div></div></div>
+<div class="modal" id="fbm" hidden role="dialog" aria-modal="true" aria-labelledby="fbT"><div class="mbox fbx"><h3 id="fbT"></h3><p class="sub" id="fbP"></p><textarea id="fbX" maxlength="1000" rows="5" aria-labelledby="fbP"></textarea><div class="fbr"><span class="fbn" id="fbN"></span><span class="ok" id="fbK" role="status" aria-live="polite"></span></div><div class="row"><button type="button" class="go" id="fbS"></button><button type="button" id="fbC"></button></div></div></div>
 
 <script>
 {
@@ -1972,6 +1984,24 @@ const MUS=(()=>{
   document.addEventListener("visibilitychange",()=>{if(!ac)return;try{document.hidden?ac.suspend():ac.resume()}catch(e){}});
   return{T,pass,ui,toggle(){on=!on;try{localStorage.setItem("unikat-mus",JSON.stringify(on))}catch(e){}if(on)start();else{stop();started=false}ui()},isOn:()=>on,playing:()=>!!timer}})();
 $("mus").onclick=()=>MUS.toggle();MUS.ui();
+/* Feedback form: messages are stored for the weekly review. */
+(()=>{const FB={sk:["Spätná väzba","Máš nápad, našiel si chybu alebo nesúhlasíš s odpoveďou? Napíš nám – každý týždeň to prechádzame.","Odoslať","Zavrieť","Ďakujeme! Odoslané ✓","Nepodarilo sa odoslať, skús znova.","Napíš aspoň pár slov."],
+ cz:["Zpětná vazba","Máš nápad, našel jsi chybu nebo nesouhlasíš s odpovědí? Napiš nám – každý týden to procházíme.","Odeslat","Zavřít","Děkujeme! Odesláno ✓","Nepodařilo se odeslat, zkus to znovu.","Napiš aspoň pár slov."],
+ pl:["Opinie","Masz pomysł, znalazłeś błąd albo nie zgadzasz się z odpowiedzią? Napisz do nas – przeglądamy to co tydzień.","Wyślij","Zamknij","Dziękujemy! Wysłano ✓","Nie udało się wysłać, spróbuj ponownie.","Napisz choć kilka słów."],
+ hu:["Visszajelzés","Van ötleted, hibát találtál, vagy nem értesz egyet egy válasszal? Írj nekünk – hetente átnézzük.","Küldés","Bezárás","Köszönjük! Elküldve ✓","Nem sikerült elküldeni, próbáld újra.","Írj legalább pár szót."],
+ en:["Feedback","Got an idea, found a bug or disagree with an answer? Tell us – we read it every week.","Send","Close","Thanks! Sent ✓","Couldn't send it, please try again.","Write at least a few words."]};
+ const m=$("fbm"),x=$("fbX"),k=$("fbK"),n=$("fbN"),s=$("fbS"),o=$("fbO");let busy=false;
+ const L=()=>FB[typeof lang!=="undefined"?lang:"sk"]||FB.en;
+ const cnt=()=>{n.textContent=x.value.length+"/1000"};
+ const lab=()=>{const t=L();o.setAttribute("aria-label",t[0]);o.title=t[0];$("fbT").textContent="💬 "+t[0];$("fbP").textContent=t[1];s.textContent=t[2];$("fbC").textContent=t[3]};
+ const close=()=>{if(m.hidden)return;m.hidden=true;try{o.focus()}catch(e){}};
+ o.onclick=()=>{lab();k.textContent="";cnt();m.hidden=false;try{x.focus()}catch(e){}};
+ $("fbC").onclick=close;m.addEventListener("click",e=>{if(e.target===m)close()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden){e.stopPropagation();close()}},true);x.addEventListener("input",()=>{cnt();if(k.textContent===L()[6])k.textContent=""});
+ s.onclick=async()=>{if(busy)return;const t=L(),v=x.value.trim();if(v.length<3){k.textContent=t[6];x.focus();return}
+  busy=true;s.disabled=true;k.textContent="…";const ok=window.UNIKAT_FEEDBACK?await UNIKAT_FEEDBACK(v,typeof lang!=="undefined"?lang:"",typeof MYCC!=="undefined"?MYCC:""):false;
+  busy=false;s.disabled=false;if(ok){k.textContent=t[4];x.value="";cnt();setTimeout(close,1600)}else k.textContent=t[5]};
+ lab();document.querySelectorAll(".lang button[data-l]").forEach(b=>b.addEventListener("click",()=>setTimeout(lab,0)))})();
 const TUT={
  sk:{ti:"Vitaj v hre Unikat!",h:["Napíš niečo, čo sedí","Čím vzácnejšie, tým vyššie","7 otázok denne"],p:["Každá otázka sa pýta na niečo zo Slovenska, Česka, Poľska alebo Maďarska. Napíš akúkoľvek odpoveď, ktorá sedí – v ktoromkoľvek jazyku.","Tvoja odpoveď sa porovná s odpoveďami ostatných hráčov. Čím menej ľudí na ňu príde, tým vyššie vyletí biela vrana.","Každý deň dostanú všetci rovnakých 7 otázok, na každú 30 sekúnd. Stúpaj cez zóny, drž sériu a odomykaj vrane oblečenie. V tréningu môžeš hrať kedykoľvek."],ex:"Ovocie alebo zelenina pestovaná v krajine V4",ph:"Tvoja odpoveď…",ans:["jablko","marhuľa","egreš","kaleráb"],nx:"Ďalej",bk:"Späť",go:"🪶 Poďme letieť",sk:"Preskočiť",eg:"Napríklad:"},
  cz:{ti:"Vítej ve hře Unikat!",h:["Napiš něco, co sedí","Čím vzácnější, tím výš","7 otázek denně"],p:["Každá otázka se ptá na něco ze Slovenska, Česka, Polska nebo Maďarska. Napiš jakoukoli odpověď, která sedí – v jakémkoli jazyce.","Tvoje odpověď se porovná s odpověďmi ostatních hráčů. Čím méně lidí na ni přijde, tím výš vyletí bílá vrána.","Každý den dostanou všichni stejných 7 otázek, na každou 30 sekund. Stoupej zónami, drž sérii a odemykej vráně oblečení. V tréninku můžeš hrát kdykoli."],ex:"Ovoce nebo zelenina pěstovaná v zemi V4",ph:"Tvoje odpověď…",ans:["jablko","meruňka","angrešt","kedluben"],nx:"Dál",bk:"Zpět",go:"🪶 Jdeme letět",sk:"Přeskočit",eg:"Například:"},
@@ -2063,8 +2093,9 @@ button:active{transform:translateY(2px)}
 .lang button{border-radius:0!important;font-size:15px;padding:0 9px;min-width:0}
 @media(max-width:420px){.lang button{padding:0 7px;font-size:14px}.logo{font-size:21px}.logo canvas{width:40px;height:auto}.readout{padding:4px 10px 6px}.readout .disp{font-size:clamp(34px,9vw,52px)}.flt{top:80px}}
 .lang button[aria-pressed=true]{box-shadow:inset 0 -3px 0 light-dark(#000a,#fff6)}
-.lang #snd[id]{box-shadow:none!important;background:none!important;color:var(--ink);font-size:14px;padding:0 7px}
-@media(max-width:420px){.lang button[data-l]{padding:0 6px!important;font-size:13px!important}.lang #snd[id]{padding:0 4px}}
+.lang #snd[id],.lang #mus[id],.lang #fbO[id]{box-shadow:none!important;background:none!important;color:var(--ink);font-size:14px;padding:0 6px}
+@media(max-width:420px){.lang{gap:1px}.lang button[data-l]{padding:0 5px!important;font-size:13px!important}.lang #snd[id],.lang #mus[id],.lang #fbO[id]{padding:0 3px}}
+@media(max-width:374px){.lang{gap:0;padding:2px}.lang button[data-l]{padding:0 4px!important}.lang #snd[id],.lang #mus[id],.lang #fbO[id]{padding:0 2px;font-size:13px}}
 @media(max-width:350px){.logo .disp{display:none}}
 header.top{padding:14px max(4vw,14px)}@media(min-width:800px){header.top{padding:16px 0}}
 .logo{font-size:24px}.logo canvas{width:48px;height:auto}
