@@ -1,8 +1,45 @@
 """Unikat answer-list maintenance, usable locally and inside the Composio workbench.
+gh_read(px, path)            -> (text, sha)  px = proxy_execute; falls back to the blob API for files over 1 MB
+gh_write(px, path, text, sha, msg) -> new blob sha  (PUT via the contents API, branch main)
 apply_pins(s, pins)  -> s   pins = {"YYYY-MM-DD": [question sk text, ...]}  (adds days not yet pinned)
 apply_spec(s, spec)  -> (s, problems)   spec = {"<category sk>": {"add": [[pos, item]], "mod": [[old, new]]}, "ENN": {...}}
+category_items(s, cat) -> (main_items, add_items)   everything the game accepts for a category
+A category's answers live in two places: its a:"..." string in const P=[...], and an extra
+string in const ADD=/*ADD*/{...} that the game appends at load. apply_spec checks clashes
+against both, and "mod" edits an item wherever it lives. New items always go into the main list.
 """
-import json, re, unicodedata as u
+import base64, json, re, unicodedata as u
+
+REPO = "/repos/6ha99y/unikat"
+
+
+def _data(r):
+    return r.get("data", r) if isinstance(r, dict) else r
+
+
+def gh_read(px, path, ref="main"):
+    r, e = px("GET", f"{REPO}/contents/{path}", "github", query_params={"ref": ref})
+    if e:
+        raise RuntimeError(f"read {path}: {e}")
+    d = _data(r)
+    c = d.get("content") or ""
+    if not c:  # files over 1 MB come back empty from the contents API
+        r, e = px("GET", f"{REPO}/git/blobs/{d['sha']}", "github")
+        if e:
+            raise RuntimeError(f"blob {path}: {e}")
+        c = _data(r)["content"]
+    return base64.b64decode(c).decode("utf-8"), d["sha"]
+
+
+def gh_write(px, path, text, sha, msg, branch="main"):
+    body = {"message": msg, "content": base64.b64encode(text.encode("utf-8")).decode(), "sha": sha, "branch": branch}
+    r, e = px("PUT", f"{REPO}/contents/{path}", "github", body=body)
+    if e:
+        raise RuntimeError(f"write {path}: {e}")
+    new = _data(r)["content"]["sha"]
+    back, _ = gh_read(px, path, ref=branch)
+    assert back == text, f"verify failed for {path}"
+    return new
 
 DAILY_OLD = 'const DAILY=DAY<"2026-12-09"?pick(rng(hash("unikat10"+DAY)),DAY<"2026-12-05",true):pick2(rng(hash("unikat10"+DAY)),{th:THD,xm:XMAS,boss:BOSSDAY});'
 DAILY_NEW = ('/* pinned daily sets (question text per day), so later answer-list changes never reshuffle a day */\n'
@@ -46,37 +83,73 @@ def check_item(e):
     assert tg and set(tg) <= set("schpx"), e
 
 
+ADD_MARK = "const ADD=/*ADD*/"
+
+
+def _add_block(s):
+    i = s.index(ADD_MARK) + len(ADD_MARK)
+    d, _ = json.JSONDecoder().raw_decode(s[i:])
+    return d
+
+
+def _add_entry(cat, val):
+    return json.dumps(cat, ensure_ascii=False) + ": " + json.dumps(val, ensure_ascii=False)
+
+
+def _main_list(s, cat):
+    pe = s.index("const ENN=")
+    pi = s.rindex("const P=[", 0, pe)
+    hits = list(re.finditer(r'\{(?:sk:|"sk": )"' + re.escape(cat) + r'"', s[pi:pe]))
+    if len(hits) != 1:
+        return None, f"category not found exactly once: {cat} ({len(hits)})"
+    st = pi + hits[0].start()
+    am0 = re.compile(r'(?:\ba:|"a": )"([^"]*)"').search(s, st)
+    nxt = re.compile(r'\n\{(?:sk:|"sk": )"').search(s, st + 5)
+    if not am0 or (nxt and nxt.start() < am0.start()):
+        return None, f"answer list not found for: {cat}"
+    return (st, am0), None
+
+
+def category_items(s, cat):
+    m, err = _main_list(s, cat)
+    if err:
+        raise KeyError(err)
+    extra = _add_block(s).get(cat, "")
+    return m[1].group(1).split(";"), [x for x in extra.split(";") if x]
+
+
 def apply_spec(s, spec):
     problems = []
-    pi = s.index("const P=[")
-    pe = s.index("const ENN=")
     for cat, ops in spec.items():
         if cat == "ENN":
             continue
-        hits = list(re.finditer(r'\{(?:sk:|"sk": )"' + re.escape(cat) + r'"', s[pi:pe]))
-        if len(hits) != 1:
-            problems.append(f"category not found exactly once: {cat} ({len(hits)})")
+        m, err = _main_list(s, cat)
+        if err:
+            problems.append(err)
             continue
-        st = pi + hits[0].start()
-        am0 = re.compile(r'(?:\ba:|"a": )"([^"]*)"').search(s, st)
-        nxt = re.compile(r'\n\{(?:sk:|"sk": )"').search(s, st + 5)
-        if not am0 or (nxt and nxt.start() < am0.start()):
-            problems.append(f"answer list not found for: {cat}")
-            continue
+        st, am0 = m
         line = s[st:am0.end()]
         a0 = am0.group(1)
-        a = a0
+        items = a0.split(";")
+        addd = _add_block(s)
+        x0 = addd.get(cat, "")
+        xitems = [x for x in x0.split(";") if x]
         for old, new in ops.get("mod", []):
             check_item(new)
-            items = a.split(";")
-            if items.count(old) != 1:
+            if items.count(old) == 1:
+                items[items.index(old)] = new
+            elif xitems.count(old) == 1:
+                xitems[xitems.index(old)] = new
+            else:
                 problems.append(f"mod target not found: {cat}: {old}")
                 continue
-            items[items.index(old)] = new
-            a = ";".join(items)
-        items = a.split(";")
+            # a modified item must not take another item's name or alias
+            k = keys(new)
+            for it in items + xitems:
+                if it is not new and it != new and keys(it) & k:
+                    problems.append(f"mod clash in {cat}: {new} <-> {it} ({sorted(keys(it) & k)})")
         ex = {}
-        for it in items:
+        for it in items + xitems:
             for k in keys(it):
                 ex.setdefault(k, it.split("|")[0].split("~")[0])
         for pos, e in sorted(ops.get("add", []), key=lambda x: -x[0]):
@@ -94,6 +167,11 @@ def apply_spec(s, spec):
             new_line = line[: len(line) - len(a0) - 1] + a + '"'
             assert line.endswith(a0 + '"') and s.count(line) == 1
             s = s.replace(line, new_line)
+        x1 = ";".join(xitems)
+        if x1 != x0:
+            old_e = _add_entry(cat, x0)
+            assert s.count(old_e) == 1, f"ADD entry not unique: {cat}"
+            s = s.replace(old_e, _add_entry(cat, x1))
     enn = spec.get("ENN") or {}
     if enn:
         i = s.index("const ENN=") + len("const ENN=")
